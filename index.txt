@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FARH</title>
+  <style>
+    :root {
+      --bg-dark: #0a1a2f;
+      --pcb-blue: #003366;
+      --accent: #d4a017; /* naranja caqui */
+      --text: #e0e0e0;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', monospace;
+      background-color: var(--bg-dark);
+      color: var(--text);
+      height: 100%;
+      overflow: hidden;
+      background-image: 
+        linear-gradient(90deg, rgba(0,51,102,0.1) 1px, transparent 1px),
+        linear-gradient(rgba(0,51,102,0.1) 1px, transparent 1px),
+        radial-gradient(circle at 10% 20%, rgba(0,51,102,0.15) 0%, transparent 70%),
+        radial-gradient(circle at 90% 80%, rgba(0,51,102,0.15) 0%, transparent 70%);
+      background-size: 50px 50px, 50px 50px, 200px 200px, 200px 200px;
+    }
+
+    #loader {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      color: var(--accent);
+    }
+
+    .loader-text {
+      margin-top: 20px;
+      font-size: 1.2em;
+    }
+
+    .spinner {
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid var(--accent);
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    #app {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: rgba(0, 20, 40, 0.8);
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2.5em;
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(212, 160, 23, 0.5);
+    }
+
+    .search-bar {
+      margin: 15px;
+      display: flex;
+      justify-content: center;
+    }
+
+    #searchInput {
+      padding: 10px;
+      width: 60%;
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      background: var(--bg-dark);
+      color: var(--text);
+      outline: none;
+    }
+
+    .container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: rgba(0, 30, 60, 0.7);
+      padding: 15px;
+      overflow-y: auto;
+      border-right: 1px solid var(--pcb-blue);
+    }
+
+    .folder {
+      padding: 10px;
+      margin: 5px 0;
+      background: rgba(212, 160, 23, 0.1);
+      border-left: 3px solid var(--accent);
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .folder:hover {
+      background: rgba(212, 160, 23, 0.2);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .code-container {
+      background: #111;
+      color: #0f0;
+      padding: 15px;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      white-space: pre-wrap;
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+
+    .reference-img {
+      max-width: 100%;
+      border-radius: 5px;
+      margin-top: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .concept {
+      background: rgba(255,255,255,0.05);
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+      min-height: 100px;
+    }
+
+    .assistant {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(0, 30, 60, 0.9);
+      color: var(--text);
+      padding: 15px;
+      border-radius: 10px;
+      width: 300px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    }
+
+    .assistant input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 10px;
+      background: var(--bg-dark);
+      border: 1px solid var(--accent);
+      color: var(--text);
+    }
+
+    .suggestions {
+      margin-top: 10px;
+      font-size: 0.9em;
+    }
+
+    .suggestion-item {
+      padding: 5px;
+      cursor: pointer;
+    }
+
+    .suggestion-item:hover {
+      background: rgba(212, 160, 23, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla de carga -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <div class="loader-text">Cargando FARH...</div>
+  </div>
+
+  <!-- App principal -->
+  <div id="app">
+    <header>
+      <h1>FARH</h1>
+    </header>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Buscar archivos o conceptos..." />
+    </div>
+
+    <div class="container">
+      <div class="sidebar">
+        <div class="folder" data-folder="folder1">📁 Algoritmos</div>
+        <div class="folder" data-folder="folder2">📁 APIs</div>
+        <div class="folder" data-folder="folder3">📁 Interfaces</div>
+      </div>
+
+      <div class="main-content" id="mainContent">
+        <div class="concept" contenteditable="true">Escribe aquí el concepto o descripción...</div>
+        <div class="code-container">
+function hello() {
+  console.log("Hola desde FARH");
+}
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <img src="https://via.placeholder.com/600x300" class="reference-img" alt="Referencia" />
+      </div>
+    </div>
+
+    <!-- Asistente -->
+    <div class="assistant">
+      <strong>Asistente FARH</strong>
+      <input type="text" id="assistantInput" placeholder="¿En qué puedo ayudarte?" />
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+  </div>
+
+  <script>
+    // Simulación de autenticación
+    const PASSWORD = "240824";
+    let isLoggedIn = false;
+    let sessionTimer;
+
+    // Pantalla de carga y autenticación
+    window.onload = () => {
+      setTimeout(() => {
+        const pass = prompt("Ingresa la contraseña para acceder a FARH:");
+        if (pass === PASSWORD) {
+          document.getElementById("loader").style.display = "none";
+          document.getElementById("app").style.display = "flex";
+          resetSessionTimer();
+          isLoggedIn = true;
+          notifyAccess(); // Notificar acceso
+        } else {
+          alert("Acceso denegado.");
+          window.close(); // O redirigir
+        }
+      }, 2000);
+    };
+
+    // Temporizador de inactividad (5 minutos)
+    function resetSessionTimer() {
+      clearTimeout(sessionTimer);
+      sessionTimer = setTimeout(() => {
+        alert("Sesión expirada por inactividad.");
+        location.reload();
+      }, 5 * 60 * 1000); // 5 minutos
+    }
+
+    document.addEventListener("mousemove", resetSessionTimer);
+    document.addEventListener("keypress", resetSessionTimer);
+
+    // Botón de copiar código
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const code = btn.parentElement.textContent.replace("Copiar", "").trim();
+        navigator.clipboard.writeText(code).then(() => {
+          alert("Código copiado al portapapeles");
+        });
+      });
+    });
+
+    // Asistente con sugerencias
+    const folders = ["Algoritmos", "APIs", "Interfaces", "Login", "Dashboard"];
+    document.getElementById("assistantInput").addEventListener("input", (e) => {
+      const query = e.target.value.toLowerCase();
+      const suggestions = document.getElementById("suggestions");
+      suggestions.innerHTML = "";
+
+      if (query.length === 0) return;
+
+      const matches = folders.filter(f => f.toLowerCase().includes(query));
+      matches.forEach(match => {
+        const div = document.createElement("div");
+        div.classList.add("suggestion-item");
+        div.textContent = match;
+        div.addEventListener("click", () => {
+          document.getElementById("assistantInput").value = match;
+          suggestions.innerHTML = "";
+        });
+        suggestions.appendChild(div);
+      });
+    });
+
+    // Notificación por correo (simulada)
+    function notifyAccess() {
+      // Aquí iría una llamada a un backend para enviar correo
+      console.log("Notificación: Usuario ha ingresado a FARH.");
+      // Ejemplo: fetch('/notify', { method: 'POST', body: JSON.stringify({user: 'unknown'}) });
+    }
+
+    // Cambiar contraseña (solo tú puedes hacerlo)
+    // Función para cambiar contraseña sin pedir la actual
+    // Implementar en backend
+  </script>
+</body>
+</html>
